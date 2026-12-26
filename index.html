@@ -267,6 +267,11 @@
   @media (prefers-reduced-motion:reduce){
     *{transition:none!important}
   }
+#sampleLine{position:absolute;top:50%;width:100%;border-top:1px dashed #fff9;pointer-events:none}
+.stage-tools[hidden],.unavailable .mini,.unavailable aside{display:none}
+.stage-tools{flex-wrap:wrap;max-width:95%}
+@media(max-width:800px){button.chip,.preset{min-height:44px}}
+@media(min-width:801px) and (max-width:1050px){.stage-badge{display:none}}
 </style>
 </head>
 <body>
@@ -278,17 +283,18 @@
     <p class="lead">
       一堆模糊的球叠成一张浓度场，再用一条阈值线切出边界，切到的地方就是液体。
       页面上的液体<strong>没有画过任何圆，也没有做碰撞</strong>——它只是这张浓度图的等值线。
-      右侧参数都可以拖，拖坏了点重置。
+      暂停后，可移动采样线观察不同高度的浓度。
     </p>
   </header>
 
   <div class="lab">
     <div class="col-main">
       <div class="stage" id="stage">
-        <canvas id="gl"></canvas>
+        <canvas id="gl"></canvas><div id="sampleLine" hidden></div>
         <div class="stage-badge" id="badge">DENSITY FIELD</div>
         <div class="stage-tools">
-          <button class="chip" id="btn-fog" aria-pressed="false">雾团视图</button>
+          <button class="chip" id="pause" aria-pressed="false">暂停</button>
+          <button class="chip" id="btn-fog" aria-pressed="false">浓淡图</button>
           <button class="chip" id="btn-dual" aria-pressed="false">双色</button>
           <button class="chip" id="btn-grav" aria-pressed="false">重力</button>
         </div>
@@ -297,7 +303,9 @@
 
       <div class="mini">
         <h3>剖面曲线：一条横线上的浓度</h3>
-        <p>在画面中线取一条横线，把它上面的浓度画成曲线。曲线<b>高出虚线 T</b> 的那几段就是液体，交点是液体的左右边界。</p>
+        <p>取一条水平采样线，把线上的浓度画成曲线。曲线<b>高出虚线 T</b> 的那几段就是液体，交点是液体的左右边界。</p>
+        <label for="slice">采样高度 <output id="level">50%</output></label>
+        <input type="range" id="slice" min="0" max="100" value="50">
         <div class="chart-wrap"><canvas id="chart"></canvas></div>
       </div>
     </div>
@@ -320,7 +328,7 @@
           <label for="s-count">球的数量<span class="tag">关键</span></label>
           <span class="val" id="v-count"></span>
         </div>
-        <input type="range" id="s-count" min="40" max="200" step="4" value="150">
+        <input type="range" id="s-count" min="40" max="200" step="1" value="150">
         <span class="hint">球太少，轮廓会被单个球带出疙瘩；球多了表面才连续。</span>
       </div>
 
@@ -353,10 +361,10 @@
 
       <div class="slider">
         <div class="row">
-          <label for="s-center">中心不透明度</label>
+          <label for="s-center">中心浓度系数</label>
           <span class="val" id="v-center"></span>
         </div>
-        <input type="range" id="s-center" min="0.5" max="1.6" step="0.02" value="1">
+        <input type="range" id="s-center" min="0.5" max="1.6" step="0.01" value="1">
         <span class="hint">叠加时每个雾团中心有多浓。</span>
       </div>
 
@@ -372,9 +380,7 @@
       <div class="divider"></div>
       <p class="group-label">视图</p>
       <div class="views">
-        <button class="chip" id="btn-fog2" aria-pressed="false">看浓淡图</button>
-        <button class="chip" id="btn-dual2" aria-pressed="false">双色混合</button>
-        <button class="chip" id="btn-reset">重置</button>
+        <button class="chip" id="btn-reset">重新分布液滴</button>
       </div>
 
       <p class="panel-note">
@@ -388,7 +394,7 @@
     <section class="block">
       <h2 class="sec">画面里在算什么</h2>
       <p>每个球贡献一团浓度 <code>exp(−3d²/R²)</code>，把所有球加起来，得到一张没有边界的浓淡图。然后做一刀：<code>smoothstep(T−soft, T+soft)</code>，高于 T 的留下，低于 T 的抹成透明。</p>
-      <p>融合不需要额外逻辑。两滴靠近时，中间那块被两边同时抬高，越过 T，边界自己就连成一片；把阈值调高，同一张图又会裂成几滴。上面那条剖面曲线，画的就是这张图沿画面中线被切开的那一刀。</p>
+      <p>融合不需要额外逻辑。两滴靠近时，中间那块被两边同时抬高，越过 T，边界自己就连成一片；把阈值调高，同一张图又会裂成几滴。上面那条剖面曲线，画的就是这张图沿采样线被切开的那一刀。</p>
     </section>
 
     <section class="block">
@@ -396,7 +402,7 @@
       <ul class="plain">
         <li><b>按住拖动</b>：液体被推开、拉长，细的地方会自己在中间断开。</li>
         <li><b>点一下</b>：在那个位置滴一滴，看它怎么被吸进去。</li>
-        <li><b>雾团视图</b>：关掉阈值，直接看那张浓淡图，青线标的就是刀口的位置。</li>
+        <li><b>浓淡图</b>：关掉阈值，直接看那张浓淡图，青线标的就是刀口的位置。</li>
         <li><b>双色</b>：颜色跟着球走，搅动后能看到两团把彼此的边界吞掉。</li>
         <li><b>重力</b>：液体塌下去，在底部摊成一摊。</li>
       </ul>
@@ -414,7 +420,7 @@
             <tr><td>球的半径 R</td><td>高斯衰减的尺度</td><td>大：容易连成一大坨；小：更易碎成小滴</td></tr>
             <tr><td>阈值 T</td><td>等值线的高度</td><td>高：表面收紧、容易分离；低：整体膨胀、糊成一片</td></tr>
             <tr><td>边缘模糊 soft</td><td>smoothstep 的过渡宽度</td><td>大：边缘软、融合丝滑；小：接近硬边圆，像两个球贴着</td></tr>
-            <tr><td>中心不透明度</td><td>单个球的峰值浓度</td><td>高：重叠区过饱和，融合处发白；低：叠加区分不足，看不出融合</td></tr>
+            <tr><td>中心浓度系数</td><td>单个球的峰值浓度</td><td>高：重叠区过饱和，融合处发白；低：叠加区分不足，看不出融合</td></tr>
             <tr><td>速度阻尼</td><td>速度的衰减率</td><td>高：像蜂蜜；低：像水银</td></tr>
           </tbody>
         </table>
@@ -479,6 +485,12 @@ color = mix( background, liquid, mask )</pre>
   var gl = canvas.getContext('webgl', {antialias:false, alpha:false, depth:false, stencil:false, powerPreference:'high-performance'})
         || canvas.getContext('experimental-webgl');
 
+  if(gl){
+    const available = gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS)-12;
+    if(available<40) gl=null;
+    else MAXB=Math.min(MAXB, available);
+  }
+  document.getElementById('s-count').max = MAXB;
   var VS = [
     'attribute vec2 aPos;',
     'void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }'
@@ -506,7 +518,7 @@ color = mix( background, liquid, mask )</pre>
     '  vec3 c = mix(vec3(0.055,0.070,0.092), vec3(0.010,0.014,0.022), clamp(r*0.60, 0.0, 1.0));',
     '  vec2 g = abs(fract(css / 26.0) - 0.5);',
     '  float d = length(g);',
-    '  c += vec3(0.055,0.075,0.095) * pow(smoothstep(0.34, 0.0, d), 3.0);',
+    '  c += vec3(0.055,0.075,0.095) * pow(1.0 - smoothstep(0.0, 0.34, d), 3.0);',
     '  return c;',
     '}',
     '',
@@ -539,7 +551,7 @@ color = mix( background, liquid, mask )</pre>
     '',
     '  float fog = pow(D / (D + 1.55), 0.85);',
     '  vec3 fogc = mix(bg, vec3(0.74,0.85,0.93), clamp(fog * 1.12, 0.0, 1.0));',
-    '  float band = smoothstep(uSoft * 1.7 + 0.008, 0.0, abs(D - uThresh));',
+    '  float band = 1.0 - smoothstep(0.0, uSoft * 1.7 + 0.008, abs(D - uThresh));',
     '  fogc = mix(fogc, vec3(0.28,0.94,0.88), band * 0.9);',
     '',
     '  vec3 outc = mix(outL, fogc, uFog);',
@@ -594,9 +606,14 @@ color = mix( background, liquid, mask )</pre>
   }
 
   function fallback(){
+    if(stage.querySelector('[role="alert"]')) return;
+    stage.querySelector('.stage-tools').hidden=true;
+    hintEl.hidden=true;
+    document.querySelector('.lab').classList.add('unavailable');
     var d = document.createElement('div');
     d.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#8fa1b3;font-size:14px;line-height:1.7';
-    d.textContent = '这个浏览器没有启用 WebGL，动态演示无法显示。文字部分仍然完整可读。';
+    d.textContent = 'WebGL 暂时不可用，无法显示动态演示。文字部分仍然完整可读。';
+    d.setAttribute("role","alert");
     stage.appendChild(d);
   }
 
@@ -657,8 +674,7 @@ color = mix( background, liquid, mask )</pre>
   }
 
   function setCount(n){
-    state.count = n;
-    n = Math.min(MAXB, Math.max(20, Math.round(n)));
+    state.count = n = Math.min(MAXB, Math.max(40, Math.round(n)));
     if (n > balls.length){
       while (balls.length < n){
         var a = Math.random() * Math.PI * 2, rr = Math.random() * Math.min(W, H) * 0.28;
@@ -685,7 +701,7 @@ color = mix( background, liquid, mask )</pre>
     canvas.width  = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
 
-    if (gl){
+    if (ok){
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.uniform2f(U.uCss, W, H);
       gl.uniform1f(U.uDpr, dpr);
@@ -787,7 +803,7 @@ color = mix( background, liquid, mask )</pre>
 
   /* ================= render ================= */
   function render(){
-    if (!gl || !prog) return;
+    if (!ok || !buf) return;
     var n = Math.min(balls.length, MAXB);
     for (var i = 0; i < n; i++){
       var b = balls[i], o = i * 4;
@@ -825,6 +841,9 @@ color = mix( background, liquid, mask )</pre>
     return D;
   }
 
+  const ds = new Float32Array(220), xs = new Float32Array(220);
+  const slice = document.getElementById('slice');
+  const sampleLine = document.getElementById('sampleLine');
   function drawSection(){
     var w = chart.clientWidth, h = chart.clientHeight;
     if (!w || !h) return;
@@ -837,10 +856,9 @@ color = mix( background, liquid, mask )</pre>
     ctx2.clearRect(0, 0, w, h);
 
     var T = state.thresh;
-    var midY = H * 0.5;
+    var midY = H * slice.value / 100;
     var N = Math.min(220, Math.max(80, Math.round(w / 2)));
-    var ds = new Float32Array(N);
-    var xs = new Float32Array(N);
+
     var maxD = T * 1.35;
 
     for (var i = 0; i < N; i++){
@@ -849,7 +867,7 @@ color = mix( background, liquid, mask )</pre>
       ds[i] = densityAt(x, midY);
       if (ds[i] > maxD) maxD = ds[i];
     }
-    chartMax += (maxD * 1.08 - chartMax) * 0.12;
+    chartMax += (maxD * 1.08 - chartMax) * (paused ? 1 : .12);
 
     var padT = 10, padB = 16;
     var plotH = h - padT - padB;
@@ -930,21 +948,34 @@ color = mix( background, liquid, mask )</pre>
   }
 
   /* ================= loop ================= */
-  var last = 0, visible = true, rafId = 0;
+  let last=0, stageVisible=true, chartVisible=true, rafId=0, paused=false, chartTime=0;
   var frames = 0, fpsTime = 0, fpsVal = 0;
 
+  function requestDraw(){
+    if(!rafId && ok && !document.hidden && (stageVisible || chartVisible)) rafId=requestAnimationFrame(frame);
+  }
+  function refresh(){
+    last=0;
+    fpsTime=performance.now();
+    frames=0;
+    requestDraw();
+  }
   function frame(now){
-    rafId = requestAnimationFrame(frame);
-    if (!last) last = now;
-    var dt = Math.min((now - last) / 1000, 0.05);
+    rafId=0;
+    if(!ok || document.hidden || (!stageVisible && !chartVisible)) return;
+    const dt = last ? Math.min((now-last)/1000,.05) : 0;
     last = now;
-    if (!visible) return;
-
-    var sub = 2, h = dt / sub;
-    for (var s = 0; s < sub; s++) step(h);
-    render();
-    drawSection();
-
+    if(!paused){
+      step(dt/2);
+      step(dt/2);
+      requestDraw();
+    }
+    if(stageVisible) render();
+    if(chartVisible && (paused || now-chartTime>=50)){
+      drawSection();
+      chartTime=now;
+    }
+    if(paused) return;
     frames++;
     if (now - fpsTime > 800){
       fpsVal = Math.round(frames * 1000 / (now - fpsTime));
@@ -986,8 +1017,8 @@ color = mix( background, liquid, mask )</pre>
   sCenter.addEventListener('input', function(){ state.center = +this.value; syncLabels(); });
   sDamp.addEventListener('input',   function(){ state.damp = +this.value; syncLabels(); });
 
-  var fogBtns = [document.getElementById('btn-fog'), document.getElementById('btn-fog2')];
-  var dualBtns = [document.getElementById('btn-dual'), document.getElementById('btn-dual2')];
+  var fogBtns = [document.getElementById('btn-fog')];
+  var dualBtns = [document.getElementById('btn-dual')];
   var gravBtn = document.getElementById('btn-grav');
 
   function setFog(v){
@@ -1008,9 +1039,6 @@ color = mix( background, liquid, mask )</pre>
 
   document.getElementById('btn-reset').addEventListener('click', function(){
     seed(Math.min(MAXB, Math.round(state.count)));
-    setFog(false); setDual(false);
-    state.gravity = false;
-    gravBtn.setAttribute('aria-pressed', 'false');
     hideHint();
   });
 
@@ -1049,12 +1077,15 @@ color = mix( background, liquid, mask )</pre>
 
   canvas.addEventListener('pointerdown', function(e){
     var p = toLocal(e);
+    if(!e.isPrimary || e.button!==0 || !ok) return;
+    pointer.id=e.pointerId;
     pointer.active = true; pointer.x = p.x; pointer.y = p.y;
     pointer.moved = 0; pointer.downTime = performance.now();
     try { canvas.setPointerCapture(e.pointerId); } catch(err){}
     hideHint();
   });
   canvas.addEventListener('pointermove', function(e){
+    if(pointer.id!==e.pointerId) return;
     var p = toLocal(e);
     if (pointer.active){
       var dx = p.x - pointer.x, dy = p.y - pointer.y;
@@ -1069,11 +1100,11 @@ color = mix( background, liquid, mask )</pre>
     pointer.x = p.x; pointer.y = p.y;
   });
   function endPointer(e){
-    if (!pointer.active) return;
+    if (!pointer.active || e.pointerId!==pointer.id) return;
     var quick = (performance.now() - pointer.downTime) < 260;
-    if (quick && pointer.moved < 10 && balls.length < MAXB - 4){
+    if (e.type==='pointerup' && quick && pointer.moved < 10 && balls.length < MAXB){
       // 点一下加一滴
-      for (var i = 0; i < 4; i++){
+      for (var i = 0; i < 4 && balls.length < MAXB; i++){
         var a = (i / 4) * Math.PI * 2 + Math.random();
         var b = makeBall(pointer.x + Math.cos(a) * 14, pointer.y + Math.sin(a) * 14);
         b.vx = Math.cos(a) * 110; b.vy = Math.sin(a) * 110;
@@ -1088,26 +1119,59 @@ color = mix( background, liquid, mask )</pre>
   }
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
-  canvas.addEventListener('pointerleave', function(){ if (pointer.active) endPointer({}); });
+  canvas.addEventListener('lostpointercapture', endPointer);
 
   /* 键盘微调（可访问性） */
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', '元球液体演示：拖动可搅拌液滴，点击可加一滴');
 
-  /* visibility / size */
+  const pause=document.getElementById('pause');
+  pause.onclick=()=>{
+    paused=!paused;
+    pause.setAttribute('aria-pressed',String(paused));
+    pause.textContent=paused?'继续':'暂停';
+    sampleLine.hidden=!paused;
+    fpsEl.textContent=paused?'暂停中':'';
+    refresh();
+  };
+  slice.oninput=()=>{
+    sampleLine.hidden=false;
+    document.getElementById('level').textContent=sampleLine.style.top=slice.value+'%';
+  };
+  slice.onblur=()=>sampleLine.hidden=!paused;
+  slice.onchange=()=>{ if(document.activeElement!==slice) sampleLine.hidden=!paused; };
+  for(const event of ['click','input','pointerup']) document.addEventListener(event,requestDraw);
   if ('IntersectionObserver' in window){
-    new IntersectionObserver(function(ents){
-      visible = ents[0].isIntersecting;
-    }, { threshold: 0.01 }).observe(stage);
+    const observer=new IntersectionObserver(entries=>{
+      for(const e of entries){
+        if(e.target===stage) stageVisible=e.isIntersecting;
+        else chartVisible=e.isIntersecting;
+      }
+      refresh();
+    });
+    observer.observe(stage);
+    observer.observe(chart);
   }
-  document.addEventListener('visibilitychange', function(){
-    visible = !document.hidden;
+  document.addEventListener('visibilitychange',refresh);
+  canvas.addEventListener('webglcontextlost',e=>{
+    e.preventDefault();
+    ok=false;
+    fallback();
+  });
+  canvas.addEventListener('webglcontextrestored',()=>{
+    ok=initGL();
+    if(!ok) return fallback();
+    stage.querySelector('[role="alert"]')?.remove();
+    stage.querySelector('.stage-tools').hidden=false;
+    document.querySelector('.lab').classList.remove('unavailable');
+    resize();
+    refresh();
   });
 
   var rt = null;
   function onResize(){
     if (rt) clearTimeout(rt);
-    rt = setTimeout(function(){ resize(); }, 120);
+    rt = setTimeout(function(){ resize(); requestDraw(); }, 120);
   }
   window.addEventListener('resize', onResize);
   window.addEventListener('orientationchange', onResize);
@@ -1120,7 +1184,7 @@ color = mix( background, liquid, mask )</pre>
   syncLabels();
   setFog(false);
   setDual(false);
-  requestAnimationFrame(frame);
+  refresh();
   setTimeout(hideHint, 7000);
 })();
 </script>
