@@ -456,16 +456,16 @@ color = mix( background, liquid, mask )</pre>
 (function(){
   "use strict";
 
-  var MAXB = 200;
+  let MAXB = 200;
 
-  var stage  = document.getElementById('stage');
-  var canvas = document.getElementById('gl');
-  var hintEl = document.getElementById('hint');
-  var badge  = document.getElementById('badge');
-  var fpsEl  = document.getElementById('fps');
-  var chart  = document.getElementById('chart');
+  const stage  = document.getElementById('stage');
+  const canvas = document.getElementById('gl');
+  const hintEl = document.getElementById('hint');
+  const badge  = document.getElementById('badge');
+  const fpsEl  = document.getElementById('fps');
+  const chart  = document.getElementById('chart');
 
-  var state = {
+  const state = {
     count: 150,
     R: 42,
     thresh: 0.42,
@@ -477,12 +477,12 @@ color = mix( background, liquid, mask )</pre>
     gravity: false
   };
 
-  var W = 0, H = 0, dpr = 1;
-  var balls = [];
-  var userTouchedRadius = false;
+  let W = 0, H = 0, dpr = 1;
+  const balls = [];
+  let userTouchedRadius = false;
 
   /* ================= WebGL ================= */
-  var gl = canvas.getContext('webgl', {antialias:false, alpha:false, depth:false, stencil:false, powerPreference:'high-performance'})
+  let gl = canvas.getContext('webgl', {antialias:false, alpha:false, depth:false, stencil:false, powerPreference:'high-performance'})
         || canvas.getContext('experimental-webgl');
 
   if(gl){
@@ -491,12 +491,12 @@ color = mix( background, liquid, mask )</pre>
     else MAXB=Math.min(MAXB, available);
   }
   document.getElementById('s-count').max = MAXB;
-  var VS = [
+  const VS = [
     'attribute vec2 aPos;',
     'void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }'
   ].join('\n');
 
-  var FS = [
+  const FS = [
     'precision highp float;',
     '#define MAXB ' + MAXB,
     'uniform vec2  uCss;',
@@ -561,11 +561,11 @@ color = mix( background, liquid, mask )</pre>
     '}'
   ].join('\n');
 
-  var U = {};
-  var prog = null, buf = null;
+  const U = {};
+  let prog = null, buf = null;
 
   function compile(type, src){
-    var s = gl.createShader(type);
+    const s = gl.createShader(type);
     gl.shaderSource(s, src);
     gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)){
@@ -577,8 +577,8 @@ color = mix( background, liquid, mask )</pre>
 
   function initGL(){
     if (!gl) return false;
-    var vs = compile(gl.VERTEX_SHADER, VS);
-    var fs = compile(gl.FRAGMENT_SHADER, FS);
+    const vs = compile(gl.VERTEX_SHADER, VS);
+    const fs = compile(gl.FRAGMENT_SHADER, FS);
     if (!vs || !fs) return false;
     prog = gl.createProgram();
     gl.attachShader(prog, vs);
@@ -590,10 +590,10 @@ color = mix( background, liquid, mask )</pre>
     }
     gl.useProgram(prog);
 
-    var vb = gl.createBuffer();
+    const vb = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, vb);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
-    var loc = gl.getAttribLocation(prog, 'aPos');
+    const loc = gl.getAttribLocation(prog, 'aPos');
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
 
@@ -610,14 +610,14 @@ color = mix( background, liquid, mask )</pre>
     stage.querySelector('.stage-tools').hidden=true;
     hintEl.hidden=true;
     document.querySelector('.lab').classList.add('unavailable');
-    var d = document.createElement('div');
+    const d = document.createElement('div');
     d.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#8fa1b3;font-size:14px;line-height:1.7';
     d.textContent = 'WebGL 暂时不可用，无法显示动态演示。文字部分仍然完整可读。';
     d.setAttribute("role","alert");
     stage.appendChild(d);
   }
 
-  var ok = initGL();
+  let ok = initGL();
   if (!ok) fallback();
 
   /* ================= balls ================= */
@@ -632,36 +632,36 @@ color = mix( background, liquid, mask )</pre>
 
   function seed(n){
     balls.length = 0;
-    var cx = W / 2, cy = H / 2;
-    var a = Math.min(W * 0.31, 260), b = Math.min(H * 0.27, 175);
-    var target = Math.min(n, MAXB);
+    const cx = W / 2, cy = H / 2;
+    const a = Math.min(W * 0.31, 260), b = Math.min(H * 0.27, 175);
+    const target = Math.min(n, MAXB);
 
     // 椭圆内铺一张抖动网格：密度均匀，形状才不会是“一团乱麻”
-    var need = Math.ceil(target / 0.785);
-    var cols = Math.max(2, Math.round(Math.sqrt(need * a / b)));
-    var rows = Math.max(2, Math.ceil(need / cols));
-    var cellW = 2 * a / cols, cellH = 2 * b / rows;
-    var p1 = Math.random() * Math.PI * 2, p2 = Math.random() * Math.PI * 2;
-    var pts = [];
-    for (var r = 0; r < rows; r++){
-      for (var c = 0; c < cols; c++){
-        var x = cx - a + (c + 0.5) * cellW + (Math.random() - 0.5) * cellW * 0.5;
-        var y = cy - b + (r + 0.5) * cellH + (Math.random() - 0.5) * cellH * 0.5;
-        var ex = (x - cx) / (a * 0.88), ey = (y - cy) / (b * 0.88);
+    const need = Math.ceil(target / 0.785);
+    const cols = Math.max(2, Math.round(Math.sqrt(need * a / b)));
+    const rows = Math.max(2, Math.ceil(need / cols));
+    const cellW = 2 * a / cols, cellH = 2 * b / rows;
+    const p1 = Math.random() * Math.PI * 2, p2 = Math.random() * Math.PI * 2;
+    const pts = [];
+    for (let r = 0; r < rows; r++){
+      for (let c = 0; c < cols; c++){
+        const x = cx - a + (c + 0.5) * cellW + (Math.random() - 0.5) * cellW * 0.5;
+        const y = cy - b + (r + 0.5) * cellH + (Math.random() - 0.5) * cellH * 0.5;
+        const ex = (x - cx) / (a * 0.88), ey = (y - cy) / (b * 0.88);
         if (ex * ex + ey * ey > 1) continue;
         // 低频扰动，让轮廓是“一摊液体”而不是几何椭圆
-        var ang = Math.atan2(y - cy, x - cx);
-        var wob = 1 + 0.10 * Math.sin(3 * ang + p1) + 0.055 * Math.sin(5 * ang + p2);
+        const ang = Math.atan2(y - cy, x - cx);
+        const wob = 1 + 0.10 * Math.sin(3 * ang + p1) + 0.055 * Math.sin(5 * ang + p2);
         pts.push([cx + (x - cx) * wob, cy + (y - cy) * wob]);
       }
     }
-    for (var i = pts.length - 1; i > 0; i--){
-      var j = Math.floor(Math.random() * (i + 1));
-      var tmp = pts[i]; pts[i] = pts[j]; pts[j] = tmp;
+    for (let i = pts.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = pts[i]; pts[i] = pts[j]; pts[j] = tmp;
     }
-    for (var k = 0; k < target; k++){
-      var p = pts[k % pts.length];
-      var ox = 0, oy = 0;
+    for (let k = 0; k < target; k++){
+      const p = pts[k % pts.length];
+      let ox = 0, oy = 0;
       if (k >= pts.length){
         ox = (Math.random() - 0.5) * cellW;
         oy = (Math.random() - 0.5) * cellH;
@@ -677,7 +677,7 @@ color = mix( background, liquid, mask )</pre>
     state.count = n = Math.min(MAXB, Math.max(40, Math.round(n)));
     if (n > balls.length){
       while (balls.length < n){
-        var a = Math.random() * Math.PI * 2, rr = Math.random() * Math.min(W, H) * 0.28;
+        const a = Math.random() * Math.PI * 2, rr = Math.random() * Math.min(W, H) * 0.28;
         balls.push(makeBall(W / 2 + Math.cos(a) * rr, H / 2 + Math.sin(a) * rr));
       }
     } else if (n < balls.length){
@@ -687,14 +687,14 @@ color = mix( background, liquid, mask )</pre>
 
   /* ================= resize ================= */
   function resize(){
-    var rect = stage.getBoundingClientRect();
-    var nw = Math.max(1, Math.round(rect.width));
-    var nh = Math.max(1, Math.round(rect.height));
-    var first = (W === 0);
+    const rect = stage.getBoundingClientRect();
+    const nw = Math.max(1, Math.round(rect.width));
+    const nh = Math.max(1, Math.round(rect.height));
+    const first = (W === 0);
     W = nw; H = nh;
 
-    var d = Math.min(window.devicePixelRatio || 1, 2);
-    var budget = 2.7e6;
+    let d = Math.min(window.devicePixelRatio || 1, 2);
+    const budget = 2.7e6;
     if (W * H * d * d > budget) d = Math.sqrt(budget / (W * H));
     dpr = Math.max(1, Math.min(d, 2));
 
@@ -709,7 +709,7 @@ color = mix( background, liquid, mask )</pre>
     }
 
     if (first){
-      var cnt = Math.round(Math.min(MAXB, Math.max(70, (W * H) / 2400)));
+      const cnt = Math.round(Math.min(MAXB, Math.max(70, (W * H) / 2400)));
       state.count = cnt;
       document.getElementById('s-count').value = cnt;
       if (!userTouchedRadius){
@@ -719,8 +719,8 @@ color = mix( background, liquid, mask )</pre>
       seed(cnt);
       syncLabels();
     } else {
-      for (var i = 0; i < balls.length; i++){
-        var b = balls[i];
+      for (let i = 0; i < balls.length; i++){
+        const b = balls[i];
         b.x = Math.min(Math.max(b.x, 6), W - 6);
         b.y = Math.min(Math.max(b.y, 6), H - 6);
       }
@@ -728,48 +728,48 @@ color = mix( background, liquid, mask )</pre>
   }
 
   /* ================= physics ================= */
-  var pointer = { active: false, x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, moved: 0, downTime: 0 };
+  const pointer = { active: false, x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, moved: 0, downTime: 0 };
 
   function step(dt){
-    var n = balls.length;
-    var R = state.R;
-    var rad = R * 2.15, rad2 = rad * rad;
-    var inner = R * 1.30;
-    var kAtt = 0.55;
+    const n = balls.length;
+    const R = state.R;
+    const rad = R * 2.15, rad2 = rad * rad;
+    const inner = R * 1.30;
+    const kAtt = 0.55;
 
     // 表面张力：只在“壳层”互相吸引，内部不产生弹簧感
-    for (var i = 0; i < n; i++){
-      var a = balls[i];
-      for (var j = i + 1; j < n; j++){
-        var b = balls[j];
-        var dx = b.x - a.x, dy = b.y - a.y;
-        var d2 = dx * dx + dy * dy;
+    for (let i = 0; i < n; i++){
+      const a = balls[i];
+      for (let j = i + 1; j < n; j++){
+        const b = balls[j];
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const d2 = dx * dx + dy * dy;
         if (d2 > rad2 || d2 < 1) continue;
-        var d = Math.sqrt(d2);
+        const d = Math.sqrt(d2);
         if (d <= inner) continue;
-        var f = (d - inner) * kAtt;
-        var ux = dx / d, uy = dy / d;
+        const f = (d - inner) * kAtt;
+        const ux = dx / d, uy = dy / d;
         a.vx += ux * f * dt; a.vy += uy * f * dt;
         b.vx -= ux * f * dt; b.vy -= uy * f * dt;
       }
     }
 
-    var dampLoss = 0.0035 + (state.damp / 100) * 0.058;
-    var retain = Math.pow(1 - dampLoss, dt * 60);
-    var grav = state.gravity ? 1500 : 0;
+    const dampLoss = 0.0035 + (state.damp / 100) * 0.058;
+    const retain = Math.pow(1 - dampLoss, dt * 60);
+    const grav = state.gravity ? 1500 : 0;
 
-    for (var k = 0; k < n; k++){
-      var p = balls[k];
+    for (let k = 0; k < n; k++){
+      const p = balls[k];
 
       if (grav) p.vy += grav * dt;
 
       if (pointer.active){
-        var dxp = pointer.x - p.x, dyp = pointer.y - p.y;
-        var dist2 = dxp * dxp + dyp * dyp;
-        var reach = 150, reach2 = reach * reach;
+        const dxp = pointer.x - p.x, dyp = pointer.y - p.y;
+        const dist2 = dxp * dxp + dyp * dyp;
+        const reach = 150, reach2 = reach * reach;
         if (dist2 < reach2){
-          var dist = Math.sqrt(dist2) + 0.001;
-          var pull = 1 - dist / reach;
+          const dist = Math.sqrt(dist2) + 0.001;
+          const pull = 1 - dist / reach;
           p.vx += (dxp / dist) * pull * 620 * dt;
           p.vy += (dyp / dist) * pull * 620 * dt;
           p.vx += pointer.vx * pull * 0.55 * dt;
@@ -780,13 +780,13 @@ color = mix( background, liquid, mask )</pre>
       p.vx *= retain;
       p.vy *= retain;
 
-      var sp = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
+      const sp = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
       if (sp > 1400){ p.vx = p.vx / sp * 1400; p.vy = p.vy / sp * 1400; }
 
       p.x += p.vx * dt;
       p.y += p.vy * dt;
 
-      var pad = 5;
+      const pad = 5;
       if (p.x < pad){ p.x = pad; p.vx = Math.abs(p.vx) * 0.32; }
       else if (p.x > W - pad){ p.x = W - pad; p.vx = -Math.abs(p.vx) * 0.32; }
       if (p.y < pad){ p.y = pad; p.vy = Math.abs(p.vy) * 0.32; }
@@ -804,9 +804,9 @@ color = mix( background, liquid, mask )</pre>
   /* ================= render ================= */
   function render(){
     if (!ok || !buf) return;
-    var n = Math.min(balls.length, MAXB);
-    for (var i = 0; i < n; i++){
-      var b = balls[i], o = i * 4;
+    const n = Math.min(balls.length, MAXB);
+    for (let i = 0; i < n; i++){
+      const b = balls[i], o = i * 4;
       buf[o] = b.x; buf[o + 1] = b.y; buf[o + 2] = state.R; buf[o + 3] = b.w;
     }
     gl.uniform4fv(U.uBalls, buf);
@@ -826,15 +826,16 @@ color = mix( background, liquid, mask )</pre>
   }
 
   /* ================= cross-section ================= */
-  var ctx2 = chart.getContext('2d');
-  var chartMax = 1.0;
+  const ctx2 = chart.getContext('2d');
+  let chartMax = 1.0;
 
   function densityAt(x, y){
-    var D = 0, R = state.R, R2 = R * R, o = state.center;
-    for (var i = 0; i < balls.length; i++){
-      var b = balls[i];
-      var dx = x - b.x, dy = y - b.y;
-      var d2 = dx * dx + dy * dy;
+    let D = 0;
+    const R = state.R, R2 = R * R, o = state.center;
+    for (let i = 0; i < balls.length; i++){
+      const b = balls[i];
+      const dx = x - b.x, dy = y - b.y;
+      const d2 = dx * dx + dy * dy;
       if (d2 > 6 * R2) continue;
       D += o * Math.exp(-3 * d2 / R2);
     }
@@ -845,9 +846,9 @@ color = mix( background, liquid, mask )</pre>
   const slice = document.getElementById('slice');
   const sampleLine = document.getElementById('sampleLine');
   function drawSection(){
-    var w = chart.clientWidth, h = chart.clientHeight;
+    const w = chart.clientWidth, h = chart.clientHeight;
     if (!w || !h) return;
-    var cd = Math.min(window.devicePixelRatio || 1, 2);
+    const cd = Math.min(window.devicePixelRatio || 1, 2);
     if (chart.width !== Math.round(w * cd) || chart.height !== Math.round(h * cd)){
       chart.width = Math.round(w * cd);
       chart.height = Math.round(h * cd);
@@ -855,37 +856,37 @@ color = mix( background, liquid, mask )</pre>
     ctx2.setTransform(cd, 0, 0, cd, 0, 0);
     ctx2.clearRect(0, 0, w, h);
 
-    var T = state.thresh;
-    var midY = H * slice.value / 100;
-    var N = Math.min(220, Math.max(80, Math.round(w / 2)));
+    const T = state.thresh;
+    const midY = H * slice.value / 100;
+    const N = Math.min(220, Math.max(80, Math.round(w / 2)));
 
-    var maxD = T * 1.35;
+    let maxD = T * 1.35;
 
-    for (var i = 0; i < N; i++){
-      var x = (i / (N - 1)) * W;
+    for (let i = 0; i < N; i++){
+      const x = (i / (N - 1)) * W;
       xs[i] = x;
       ds[i] = densityAt(x, midY);
       if (ds[i] > maxD) maxD = ds[i];
     }
     chartMax += (maxD * 1.08 - chartMax) * (paused ? 1 : .12);
 
-    var padT = 10, padB = 16;
-    var plotH = h - padT - padB;
+    const padT = 10, padB = 16;
+    const plotH = h - padT - padB;
     function yOf(D){ return padT + plotH - (D / chartMax) * plotH; }
 
-    var yT = yOf(T);
+    const yT = yOf(T);
 
     // 液体段填充
     ctx2.fillStyle = 'rgba(15,143,134,0.16)';
-    var start = -1;
-    for (var k = 0; k < N; k++){
-      var above = ds[k] > T;
+    let start = -1;
+    for (let k = 0; k < N; k++){
+      const above = ds[k] > T;
       if (above && start < 0) start = k;
       if ((!above || k === N - 1) && start >= 0){
-        var end = above ? k : k - 1;
+        const end = above ? k : k - 1;
         ctx2.beginPath();
         ctx2.moveTo(xs[start], yT);
-        for (var m = start; m <= end; m++) ctx2.lineTo(xs[m], yOf(ds[m]));
+        for (let m = start; m <= end; m++) ctx2.lineTo(xs[m], yOf(ds[m]));
         ctx2.lineTo(xs[end], yT);
         ctx2.closePath();
         ctx2.fill();
@@ -904,7 +905,7 @@ color = mix( background, liquid, mask )</pre>
     ctx2.restore();
 
     // 浓度曲线
-    var grad = ctx2.createLinearGradient(0, 0, w, 0);
+    const grad = ctx2.createLinearGradient(0, 0, w, 0);
     grad.addColorStop(0, '#0f8f86');
     grad.addColorStop(0.5, '#22b3a6');
     grad.addColorStop(1, '#0f8f86');
@@ -912,7 +913,7 @@ color = mix( background, liquid, mask )</pre>
     ctx2.lineWidth = 1.8;
     ctx2.lineJoin = 'round';
     ctx2.beginPath();
-    for (var q = 0; q < N; q++){
+    for (let q = 0; q < N; q++){
       if (q === 0) ctx2.moveTo(xs[q], yOf(ds[q]));
       else ctx2.lineTo(xs[q], yOf(ds[q]));
     }
@@ -920,10 +921,10 @@ color = mix( background, liquid, mask )</pre>
 
     // 交点
     ctx2.fillStyle = '#d8664a';
-    for (var t = 0; t < N - 1; t++){
-      var a1 = ds[t] - T, a2 = ds[t + 1] - T;
+    for (let t = 0; t < N - 1; t++){
+      const a1 = ds[t] - T, a2 = ds[t + 1] - T;
       if (a1 === 0 || a1 * a2 < 0){
-        var xc = xs[t] + (0 - a1) / (a2 - a1) * (xs[t + 1] - xs[t]);
+        const xc = xs[t] + (0 - a1) / (a2 - a1) * (xs[t + 1] - xs[t]);
         ctx2.beginPath();
         ctx2.arc(xc, yT, 3.2, 0, Math.PI * 2);
         ctx2.fill();
@@ -949,7 +950,7 @@ color = mix( background, liquid, mask )</pre>
 
   /* ================= loop ================= */
   let last=0, stageVisible=true, chartVisible=true, rafId=0, paused=false, chartTime=0;
-  var frames = 0, fpsTime = 0, fpsVal = 0;
+  let frames = 0, fpsTime = 0, fpsVal = 0;
 
   function requestDraw(){
     if(!rafId && ok && !document.hidden && (stageVisible || chartVisible)) rafId=requestAnimationFrame(frame);
@@ -991,17 +992,17 @@ color = mix( background, liquid, mask )</pre>
     document.getElementById('v-thresh').textContent = state.thresh.toFixed(2);
     document.getElementById('v-soft').textContent   = state.soft.toFixed(2);
     document.getElementById('v-center').textContent = state.center.toFixed(2);
-    var d = state.damp;
-    var word = d < 25 ? '偏弹' : (d < 55 ? '适中' : '偏黏');
+    const d = state.damp;
+    const word = d < 25 ? '偏弹' : (d < 55 ? '适中' : '偏黏');
     document.getElementById('v-damp').textContent = d + ' · ' + word;
   }
 
-  var sCount   = document.getElementById('s-count');
-  var sRadius  = document.getElementById('s-radius');
-  var sThresh  = document.getElementById('s-thresh');
-  var sSoft    = document.getElementById('s-soft');
-  var sCenter  = document.getElementById('s-center');
-  var sDamp    = document.getElementById('s-damp');
+  const sCount   = document.getElementById('s-count');
+  const sRadius  = document.getElementById('s-radius');
+  const sThresh  = document.getElementById('s-thresh');
+  const sSoft    = document.getElementById('s-soft');
+  const sCenter  = document.getElementById('s-center');
+  const sDamp    = document.getElementById('s-damp');
 
   sCount.addEventListener('input', function(){
     setCount(+this.value);
@@ -1012,26 +1013,28 @@ color = mix( background, liquid, mask )</pre>
     userTouchedRadius = true;
     syncLabels();
   });
-  sThresh.addEventListener('input', function(){ state.thresh = +this.value; syncLabels(); });
-  sSoft.addEventListener('input',   function(){ state.soft = +this.value; syncLabels(); });
-  sCenter.addEventListener('input', function(){ state.center = +this.value; syncLabels(); });
-  sDamp.addEventListener('input',   function(){ state.damp = +this.value; syncLabels(); });
-
-  var fogBtns = [document.getElementById('btn-fog')];
-  var dualBtns = [document.getElementById('btn-dual')];
-  var gravBtn = document.getElementById('btn-grav');
-
-  function setFog(v){
-    state.fog = v;
-    fogBtns.forEach(function(b){ b.setAttribute('aria-pressed', String(v)); });
-    badge.textContent = v ? 'DENSITY FIELD · 浓淡图' : 'DENSITY FIELD';
+  for (const [input, key] of [[sThresh, 'thresh'], [sSoft, 'soft'], [sCenter, 'center'], [sDamp, 'damp']]) {
+    input.addEventListener('input', () => {
+      state[key] = input.valueAsNumber;
+      syncLabels();
+    });
   }
-  function setDual(v){
-    state.dual = v;
-    dualBtns.forEach(function(b){ b.setAttribute('aria-pressed', String(v)); });
+
+  const gravBtn = document.getElementById('btn-grav');
+  function bindToggle(key, onChange) {
+    const button = document.getElementById('btn-' + key);
+    function set(value) {
+      state[key] = value;
+      button.setAttribute('aria-pressed', String(value));
+      onChange?.(value);
+    }
+    button.addEventListener('click', () => set(!state[key]));
+    return set;
   }
-  fogBtns.forEach(function(b){ b.addEventListener('click', function(){ setFog(!state.fog); }); });
-  dualBtns.forEach(function(b){ b.addEventListener('click', function(){ setDual(!state.dual); }); });
+  const setFog = bindToggle('fog', enabled => {
+    badge.textContent = enabled ? 'DENSITY FIELD · 浓淡图' : 'DENSITY FIELD';
+  });
+  const setDual = bindToggle('dual');
   gravBtn.addEventListener('click', function(){
     state.gravity = !state.gravity;
     gravBtn.setAttribute('aria-pressed', String(state.gravity));
@@ -1042,14 +1045,14 @@ color = mix( background, liquid, mask )</pre>
     hideHint();
   });
 
-  var presets = {
+  const presets = {
     water: { count: 185, R: 34, thresh: 0.44, soft: 0.09, center: 1.0,  damp: 16 },
     honey: { count: 120, R: 58, thresh: 0.66, soft: 0.18, center: 1.15, damp: 84 },
     jelly: { count: 150, R: 46, thresh: 0.34, soft: 0.05, center: 1.0,  damp: 30 }
   };
   document.querySelectorAll('.preset').forEach(function(btn){
     btn.addEventListener('click', function(){
-      var p = presets[btn.dataset.preset];
+      const p = presets[btn.dataset.preset];
       if (!p) return;
       state.R = p.R; state.thresh = p.thresh; state.soft = p.soft;
       state.center = p.center; state.damp = p.damp;
@@ -1064,10 +1067,10 @@ color = mix( background, liquid, mask )</pre>
 
   /* pointer */
   function toLocal(e){
-    var r = canvas.getBoundingClientRect();
+    const r = canvas.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
-  var hinted = false;
+  let hinted = false;
   function hideHint(){
     if (hinted) return;
     hinted = true;
@@ -1076,19 +1079,19 @@ color = mix( background, liquid, mask )</pre>
   }
 
   canvas.addEventListener('pointerdown', function(e){
-    var p = toLocal(e);
+    const p = toLocal(e);
     if(!e.isPrimary || e.button!==0 || !ok) return;
     pointer.id=e.pointerId;
     pointer.active = true; pointer.x = p.x; pointer.y = p.y;
     pointer.moved = 0; pointer.downTime = performance.now();
-    try { canvas.setPointerCapture(e.pointerId); } catch(err){}
+    try { canvas.setPointerCapture(e.pointerId); } catch{}
     hideHint();
   });
   canvas.addEventListener('pointermove', function(e){
     if(pointer.id!==e.pointerId) return;
-    var p = toLocal(e);
+    const p = toLocal(e);
     if (pointer.active){
-      var dx = p.x - pointer.x, dy = p.y - pointer.y;
+      const dx = p.x - pointer.x, dy = p.y - pointer.y;
       pointer.moved += Math.abs(dx) + Math.abs(dy);
       pointer.vx += dx * 9;
       pointer.vy += dy * 9;
@@ -1101,12 +1104,12 @@ color = mix( background, liquid, mask )</pre>
   });
   function endPointer(e){
     if (!pointer.active || e.pointerId!==pointer.id) return;
-    var quick = (performance.now() - pointer.downTime) < 260;
+    const quick = (performance.now() - pointer.downTime) < 260;
     if (e.type==='pointerup' && quick && pointer.moved < 10 && balls.length < MAXB){
       // 点一下加一滴
-      for (var i = 0; i < 4 && balls.length < MAXB; i++){
-        var a = (i / 4) * Math.PI * 2 + Math.random();
-        var b = makeBall(pointer.x + Math.cos(a) * 14, pointer.y + Math.sin(a) * 14);
+      for (let i = 0; i < 4 && balls.length < MAXB; i++){
+        const a = (i / 4) * Math.PI * 2 + Math.random();
+        const b = makeBall(pointer.x + Math.cos(a) * 14, pointer.y + Math.sin(a) * 14);
         b.vx = Math.cos(a) * 110; b.vy = Math.sin(a) * 110;
         balls.push(b);
       }
@@ -1168,7 +1171,7 @@ color = mix( background, liquid, mask )</pre>
     refresh();
   });
 
-  var rt = null;
+  let rt = null;
   function onResize(){
     if (rt) clearTimeout(rt);
     rt = setTimeout(function(){ resize(); requestDraw(); }, 120);
